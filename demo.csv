@@ -1,0 +1,9 @@
+location_id,location,latitude,longitude,required_hours,field_ready,ground_ok,hold,notes,rehearsal_dry_hours,rehearsal_required_hours,data_status,harvesting_type
+listowel,Listowel,52.446,-9.485,8,yes,yes,no,,,,fictional_demo,pitted
+fermoy,Fermoy,52.136,-8.276,6,yes,yes,no,,,,fictional_demo,round_bale
+kilmallock,Kilmallock,52.4,-8.577,7,yes,yes,no,,,,fictional_demo,pitted
+tipperary_town,Tipperary Town,52.474,-8.162,6,yes,no,no,Ground inspection required,,,fictional_demo,round_bale
+dungarvan,Dungarvan,52.088,-7.625,5,yes,yes,no,,,,fictional_demo,pitted
+enniscorthy,Enniscorthy,52.502,-6.567,8,yes,yes,no,,,,fictional_demo,round_bale
+dunsany,Dunsany,53.519,-6.655,6,no,yes,no,Await readiness confirmation,,,fictional_demo,pitted
+kilkenny,Kilkenny,52.654,-7.252,7,yes,yes,yes,Customer requested hold,,,fictional_demo,round_bale
