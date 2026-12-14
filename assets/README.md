@@ -1,0 +1,1 @@
+AgriWatch AI visual assets
