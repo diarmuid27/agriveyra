@@ -18,9 +18,7 @@
     --muted: #b4cbbd;
 }
 
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
@@ -57,9 +55,7 @@ header p {
     color: var(--muted);
 }
 
-.menu-toggle {
-    display: none;
-}
+.menu-toggle { display: none; }
 
 main {
     max-width: 1440px;
@@ -100,8 +96,7 @@ nav a {
     font-size: 14px;
 }
 
-nav a:hover,
-nav a:focus-visible {
+nav a:hover, nav a:focus-visible {
     color: var(--lime);
     border-color: var(--lime);
 }
@@ -120,6 +115,7 @@ button#demo {
 
 button:disabled {
     opacity: .5;
+    cursor: not-allowed;
 }
 
 section {
@@ -137,9 +133,7 @@ h1, h2, h3 {
     letter-spacing: -.4px;
 }
 
-small, .muted {
-    color: var(--muted);
-}
+small, .muted { color: var(--muted); }
 
 .grid {
     display: grid;
@@ -161,9 +155,7 @@ small, .muted {
     overflow-wrap: anywhere;
 }
 
-.scroll {
-    overflow: auto;
-}
+.scroll { overflow: auto; }
 
 table {
     border-collapse: collapse;
@@ -188,7 +180,7 @@ label {
     margin: 8px 12px 8px 0;
 }
 
-input, select {
+input, select, textarea {
     font: inherit;
     padding: 8px;
     border: 1px solid #527764;
@@ -198,9 +190,7 @@ input, select {
     color: white;
 }
 
-input[type=number] {
-    width: 90px;
-}
+input[type=number] { width: 90px; }
 
 .warn {
     background: #41351b;
@@ -223,9 +213,7 @@ input[type=number] {
     background: var(--lime);
 }
 
-a {
-    color: var(--lime);
-}
+a { color: var(--lime); }
 
 footer {
     grid-column: 2 / 4;
@@ -234,9 +222,7 @@ footer {
     color: var(--muted);
 }
 
-#status {
-    white-space: pre-wrap;
-}
+#status { white-space: pre-wrap; }
 
 #rows strong {
     display: inline-block;
@@ -258,14 +244,29 @@ footer {
     color: #ffb1a6;
 }
 
-@media (min-width:1100px) {
-    #weather {
-        grid-column: 2;
-    }
+#aiQuestion {
+    display: block;
+    width: 100%;
+    margin: 0 0 12px;
+    padding: 12px;
+    resize: vertical;
+}
 
-    #history {
-        grid-column: 3;
-    }
+#aiAnswer {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.65;
+}
+
+#aiStatus {
+    color: var(--muted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+@media (min-width:1100px) {
+    #weather { grid-column: 2; }
+    #history { grid-column: 3; }
 }
 
 @media (max-width:800px) {
@@ -274,9 +275,7 @@ footer {
         padding: 14px;
     }
 
-    section {
-        margin: 12px 0;
-    }
+    section { margin: 12px 0; }
 
     nav {
         position: static;
@@ -286,17 +285,10 @@ footer {
 }
 
 @media (max-width:600px) {
-    main {
-        padding: 10px;
-    }
+    main { padding: 10px; }
+    section { padding: 14px; }
 
-    section {
-        padding: 14px;
-    }
-
-    .hero img {
-        max-height: none;
-    }
+    .hero img { max-height: none; }
 
     .menu-toggle {
         display: block;
@@ -308,13 +300,8 @@ footer {
         padding: 5px 8px;
     }
 
-    nav {
-        display: none;
-    }
-
-    nav.open {
-        display: flex;
-    }
+    nav { display: none; }
+    nav.open { display: flex; }
 
     .grid {
         grid-template-columns: repeat(auto-fit,minmax(140px,1fr));
@@ -492,12 +479,40 @@ footer {
     <h2>Ask AgriWatch AI</h2>
 
     <p>
-        This academic prototype includes a deterministic decision engine.
-        Conversational AI is not connected yet; secure server-side
-        integration is the next stage.
+        Ask about the computed harvesting plan, weather,
+        crew allocation or historical dry-spell coverage.
+        Each question refreshes the published Sheet and live forecast.
+        Offline rehearsal is replaced by live inputs.
+        The in-season rehearsal checkbox and Sheet overrides
+        remain active if selected.
     </p>
 
     <p id="explain"></p>
+
+    <form id="aiForm">
+
+        <label for="aiQuestion">Your question</label>
+
+        <textarea id="aiQuestion"
+                  required
+                  maxlength="1500"
+                  rows="3"
+                  placeholder="Which locations should we prioritise and why?"></textarea>
+
+        <button id="aiSend" type="submit" disabled>
+            Ask AgriWatch AI
+        </button>
+
+    </form>
+
+    <p id="aiStatus" role="status"></p>
+
+    <div id="aiAnswer" aria-live="polite"></div>
+
+    <p class="muted">
+        AI explains the calculated plan; it does not approve dispatch.
+        Verify answers against the dashboard. Fictional farm inputs only.
+    </p>
 
 </section>
 
@@ -540,8 +555,13 @@ footer {
 
 <script>
 
+/* DATA SOURCES AND SECURE AI ENDPOINT */
+
 const SHEET =
 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRo1MH0r0hf5ayLfp1dBzTgCL62SNEpBZA9-keM-6Bz0FTMKL-3BJKA-viDB0zxscpknq2ggvDVXEsl/pub?gid=52458897&single=true&output=csv';
+
+const AI_ENDPOINT =
+'https://agriwatch-ai.doloughlin2011.workers.dev/';
 
 const $ = id => document.getElementById(id);
 
@@ -551,6 +571,10 @@ let forecasts = {};
 let offline = false;
 let stamp = '';
 let busy = false;
+
+let aiBusy = false;
+let planContext = null;
+let questionCount = 0;
 
 const esc = x => String(x ?? '').replace(
     /[&<>"']/g,
@@ -705,12 +729,14 @@ function history(f) {
 
 async function refresh(demo = false) {
 
-    if (busy) return;
+    if (busy) return false;
 
     busy = true;
+    planContext = null;
 
     $('refresh').disabled = true;
     $('demo').disabled = true;
+    $('aiSend').disabled = true;
 
     farms = [];
     forecasts = {};
@@ -836,6 +862,8 @@ async function refresh(demo = false) {
 
         render();
 
+        return true;
+
     } catch(e) {
 
         farms = [];
@@ -846,12 +874,15 @@ async function refresh(demo = false) {
 
         render();
 
+        return false;
+
     } finally {
 
         busy = false;
 
-        $('refresh').disabled = false;
-        $('demo').disabled = false;
+        $('refresh').disabled = aiBusy;
+        $('demo').disabled = aiBusy;
+        $('aiSend').disabled = aiBusy || !hist;
     }
 }
 
@@ -1120,6 +1151,131 @@ function render() {
     });
 
 
+    /* STRUCTURED EVIDENCE FOR GEMINI */
+
+    planContext = {
+
+        fetched_at: stamp,
+
+        rehearsal: whatif,
+
+        offline,
+
+        in_season: season,
+
+        crew_mode:
+            split ?
+            'independent pit and bale' :
+            'single shared',
+
+        capacity_valid: validCaps,
+
+        crew_capacity_hours:
+            split ? caps : [caps[0]],
+
+        crew_used_hours:
+            split ? used : [used[0]],
+
+        policy: {
+
+            minimum_dry_hours: 8,
+
+            preferred_dry_hours: 24,
+
+            horizon_hours: 72,
+
+            season: 'April–September',
+
+            allocation:
+                'Preferred window first; earliest feasible start except in rehearsal; lower historical 8-hour coverage then location ID. No overlapping jobs within a crew.',
+
+            approval: 'Human manager only'
+        },
+
+        locations: results.map(r => ({
+
+            location: r.f.location,
+
+            harvesting_type: r.f.harvesting_type,
+
+            required_hours: r.hours,
+
+            field_ready: r.f.field_ready,
+
+            ground_ok: r.f.ground_ok,
+
+            hold: r.f.hold,
+
+            notes: r.f.notes,
+
+            dry_override:
+                r.f.rehearsal_dry_hours || null,
+
+            duration_override:
+                r.f.rehearsal_required_hours || null,
+
+            effective_dry_hours:
+                r.w?.a ||
+                r.f.rehearsal_dry_hours !== ''
+                ? r.longest : null,
+
+            forecast_start_utc:
+                r.w?.start ?
+                new Date(r.w.start).toISOString() :
+                null,
+
+            forecast_error:
+                r.w?.error || null,
+
+            forecast_longest_dry_hours:
+                r.w?.a ?
+                Math.max(
+                    0,
+                    ...spells(r.w.a).map(([a,b]) => b-a)
+                ) : null,
+
+            temperature_c:
+                r.w?.temp ?? null,
+
+            model_soil_moisture:
+                r.w?.soil ?? null,
+
+            historical: r.h || null,
+
+            decision: r.status,
+
+            reason: r.reason
+        })),
+
+        historical_summary: {
+
+            rows: hist.rows,
+
+            period: hist.period,
+
+            metric: hist.metric,
+
+            locations: hist.locations,
+
+            months: hist.months
+        },
+
+        sources: {
+
+            sheet: SHEET,
+
+            forecast:
+                'https://open-meteo.com/en/docs',
+
+            historical:
+                'https://open-meteo.com/en/docs/historical-weather-api'
+        },
+
+        limitations:
+            'Fictional operational inputs; modelled weather; historical coverage is not forecast probability. Travel and shared equipment conflicts require human review. Do not infer grass quality from weather.'
+    };
+
+
     /* LOCATION DECISIONS */
 
     $('rows').innerHTML = results.map(r => `
@@ -1342,6 +1498,134 @@ function historical() {
 }
 
 
+/* SECURE GEMINI AI INTEGRATION */
+
+$('aiForm').onsubmit = async event => {
+
+    event.preventDefault();
+
+    if (busy || aiBusy || !hist) return;
+
+    const question =
+        $('aiQuestion').value.trim();
+
+    if (!question || question.length > 1500) return;
+
+    aiBusy = true;
+
+    $('aiSend').disabled = true;
+
+    $('aiAnswer').textContent = '';
+
+    $('aiStatus').textContent =
+        'Refreshing live evidence…';
+
+    const controls = [
+        'mode',
+        'capA',
+        'capB',
+        'rehearse',
+        'refresh',
+        'demo'
+    ];
+
+    controls.forEach(
+        id => $(id).disabled = true
+    );
+
+    try {
+
+        const ok = await refresh(false);
+
+        if (
+            !ok ||
+            !planContext ||
+            planContext.locations.length !== 8
+        ) {
+
+            throw Error(
+                'Fresh operational evidence unavailable. No AI recommendation generated.'
+            );
+        }
+
+        const context = planContext;
+
+        $('aiStatus').textContent =
+            'Requesting AI explanation…';
+
+        const payload = JSON.stringify({
+            question,
+            context
+        });
+
+        if (
+            new TextEncoder().encode(payload).length > 40000
+        ) {
+            throw Error('Evidence exceeds request limit.');
+        }
+
+        questionCount++;
+
+        const response = await fetch(AI_ENDPOINT, {
+
+            method: 'POST',
+
+            headers: {
+                'Content-Type':'application/json'
+            },
+
+            body: payload,
+
+            signal: AbortSignal.timeout(45000)
+        });
+
+        const data = await response.json();
+
+        if (
+            !response.ok ||
+            typeof data.answer !== 'string'
+        ) {
+            throw Error(
+                data.error || 'AI service unavailable'
+            );
+        }
+
+        $('aiAnswer').textContent = data.answer;
+
+        const usage = data.usage || {};
+
+        $('aiStatus').textContent =
+
+            `${data.model || 'Gemini'} • ` +
+
+            `${data.timestamp || ''} • ` +
+
+            `Session requests: ${questionCount} • ` +
+
+            `Input tokens: ${usage.promptTokenCount ?? 'unavailable'} • ` +
+
+            `Output tokens: ${usage.candidatesTokenCount ?? 'unavailable'} • ` +
+
+            `Total tokens: ${usage.totalTokenCount ?? 'unavailable'}`;
+
+    } catch(e) {
+
+        $('aiStatus').textContent =
+            'AI unavailable: ' + e.message;
+
+    } finally {
+
+        aiBusy = false;
+
+        controls.forEach(
+            id => $(id).disabled = false
+        );
+
+        $('aiSend').disabled = false;
+    }
+};
+
+
 /* APPLICATION CONTROLS */
 
 $('refresh').onclick = () => refresh();
@@ -1400,4 +1684,5 @@ document.querySelector('.menu-toggle')
 
 </body>
 </html>
+
 
